@@ -1,0 +1,6 @@
+.env
+*.key
+node_modules/
+*.show
+*.show.gz
+.DS_Store

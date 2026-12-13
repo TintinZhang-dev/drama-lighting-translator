@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>灯光翻译官</title>
+<style>
+  :root{
+    color-scheme: light;
+    --bg:#f6f7f9; --panel:#ffffff; --bot:#f2f4f7; --user:#fff5e2;
+    --line:#e2e6ec; --text:#1b2430; --muted:#6b7480;
+    --amber:#b87412; --amber-soft:#fff1d6;
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{
+    margin:0; background:radial-gradient(1000px 520px at 50% -10%, #ffffff 0%, var(--bg) 60%);
+    color:var(--text); font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+    display:flex; flex-direction:column; height:100dvh; overflow:hidden;
+  }
+  header{
+    padding:13px 15px 11px; border-bottom:1px solid var(--line);
+    background:rgba(255,255,255,.92); backdrop-filter:blur(8px); flex:none;
+  }
+  .top{display:flex; align-items:center; gap:10px}
+  .dot{width:9px;height:9px;border-radius:50%;background:var(--amber);box-shadow:0 0 10px rgba(184,116,18,.35);flex:none}
+  h1{font-size:15px;margin:0;font-weight:650;letter-spacing:.3px}
+  .sub{font-size:12px;color:var(--muted);margin-top:3px}
+  .headBtns{margin-left:auto;display:flex;gap:7px}
+  .hbtn{
+    background:transparent;color:var(--amber);border:1px solid #e2c9a3;border-radius:999px;
+    padding:7px 10px;font-size:12px;cursor:pointer;white-space:nowrap;
+  }
+  .hbtn:active{background:var(--amber-soft)}
+  .hbtn.ghost{color:var(--muted);border-color:#dfe4ea}
+  #chat{flex:1;overflow-y:auto;padding:18px 14px 14px;scroll-behavior:smooth}
+  .msg{max-width:88%;margin:0 0 13px;line-height:1.6;font-size:14.5px;white-space:pre-wrap;word-break:break-word}
+  .bot{background:var(--bot);border:1px solid var(--line);padding:11px 13px;border-radius:14px 14px 14px 4px}
+  .user{margin-left:auto;background:var(--user);border:1px solid #ecd3a6;padding:11px 13px;border-radius:14px 14px 4px 14px}
+  .handoff{border-color:#e6c584;background:#fffaf0}
+  .copy{
+    display:inline-block;margin-top:9px;padding:7px 11px;border-radius:9px;
+    border:1px solid #e2c9a3;background:#fff7e8;color:var(--amber);font-size:12.5px;cursor:pointer;
+  }
+  .typing{display:inline-flex;gap:4px;padding:14px 14px}
+  .typing i{width:5px;height:5px;border-radius:50%;background:var(--muted);animation:b 1.2s infinite}
+  .typing i:nth-child(2){animation-delay:.15s}.typing i:nth-child(3){animation-delay:.3s}
+  @keyframes b{0%,60%,100%{opacity:.25;transform:translateY(0)}30%{opacity:1;transform:translateY(-3px)}}
+  #composer{flex:none;padding:9px 12px calc(12px + env(safe-area-inset-bottom));border-top:1px solid var(--line);background:rgba(255,255,255,.96)}
+  .fileRow{display:flex;align-items:center;gap:9px;padding:0 2px 9px}
+  .fileBtn{background:#ffffff;color:var(--amber);border:1px solid #e2c9a3;border-radius:999px;padding:7px 11px;font-size:12.5px;cursor:pointer}
+  .fileBtn:active{background:var(--amber-soft)}
+  .fileHint{font-size:11.5px;color:var(--muted)}
+  .inputRow{display:flex;gap:8px;align-items:flex-end}
+  textarea{
+    flex:1;resize:none;min-height:46px;max-height:120px;padding:13px 13px;
+    background:#ffffff;color:var(--text);border:1px solid #d9dfe7;border-radius:12px;
+    font:inherit;font-size:14.5px;line-height:1.45;outline:none;
+  }
+  textarea:focus{border-color:#c08a3e}
+  .send{
+    width:46px;height:46px;border-radius:12px;border:0;background:var(--amber);color:#ffffff;
+    font-size:20px;font-weight:700;cursor:pointer;flex:none;
+  }
+  .send:disabled{opacity:.35}
+  .banner{
+    display:none;margin:0 0 10px;padding:9px 11px;border-radius:10px;
+    background:#fff2f0;border:1px solid #f0c4bd;color:#a33a2a;font-size:12.5px;line-height:1.5;
+  }
+  .banner.on{display:block}
+  .toast{
+    position:fixed;left:50%;bottom:92px;transform:translateX(-50%) translateY(12px);
+    background:#1b2430;color:#ffffff;padding:9px 14px;border-radius:999px;font-size:13px;
+    opacity:0;pointer-events:none;transition:.25s;z-index:9;
+  }
+  .toast.on{opacity:1;transform:translateX(-50%) translateY(0)}
+</style>
+</head>
+<body>
+<header>
+  <div class="top">
+    <span class="dot"></span>
+    <div>
+      <h1>灯光翻译官</h1>
+      <div class="sub">你说感觉，我写技术能执行的话</div>
+    </div>
+    <div class="headBtns">
+      <button class="hbtn" id="finish">出交接单</button>
+      <button class="hbtn ghost" id="reset">重开</button>
+    </div>
+  </div>
+</header>
+
+<div id="chat"></div>
+
+<div id="composer">
+  <div class="banner" id="banner"></div>
+  <div class="fileRow">
+    <button class="fileBtn" id="pickFile">+ 剧本文件</button>
+    <span class="fileHint">.docx / .txt / .pdf，10 MB 以内</span>
+    <input type="file" id="fileInput" accept=".docx,.txt,.md,.pdf" hidden>
+  </div>
+  <div class="inputRow">
+    <textarea id="input" rows="1" placeholder="这一段你想要什么感觉？" enterkeyhint="send"></textarea>
+    <button class="send" id="send" aria-label="发送">↑</button>
+  </div>
+</div>
+
+<div class="toast" id="toast">已复制</div>
+
+<script>
+const KEY = new URLSearchParams(location.search).get('k') || '';
+const chat = document.getElementById('chat');
+const input = document.getElementById('input');
+const sendBtn = document.getElementById('send');
+const pickFile = document.getElementById('pickFile');
+const fileInput = document.getElementById('fileInput');
+const banner = document.getElementById('banner');
+const toast = document.getElementById('toast');
+
+const GREETING = '我是灯光翻译官。你不用懂灯，按你的话说这一段想要什么感觉就行。\n\n先把这场或这一段的剧本、台词发我，或者贴一段剧情。我读完再问。';
+
+let messages = [];
+let busy = false;
+
+function scroll(){ requestAnimationFrame(()=>{ chat.scrollTop = chat.scrollHeight; }); }
+
+function bubble(text, who){
+  const d = document.createElement('div');
+  d.className = 'msg ' + who;
+  d.textContent = text;
+  if(who === 'bot' && text.includes('【灯光交接单】')){
+    d.classList.add('handoff');
+    const b = document.createElement('button');
+    b.className = 'copy'; b.textContent = '复制交接单';
+    b.onclick = async ()=>{
+      try{ await navigator.clipboard.writeText(text); }
+      catch(e){
+        const ta=document.createElement('textarea'); ta.value=text; document.body.appendChild(ta); ta.select(); document.execCommand('copy'); ta.remove();
+      }
+      toast.classList.add('on'); setTimeout(()=>toast.classList.remove('on'),1400);
+    };
+    d.appendChild(document.createElement('br'));
+    d.appendChild(b);
+  }
+  chat.appendChild(d); scroll();
+  return d;
+}
+
+function typing(){
+  const d = document.createElement('div');
+  d.className = 'msg bot typing';
+  d.innerHTML = '<i></i><i></i><i></i>';
+  chat.appendChild(d); scroll();
+  return d;
+}
+
+function save(){
+  try{ sessionStorage.setItem('lighting-agent', JSON.stringify(messages)); }catch(e){}
+}
+
+function restore(){
+  try{
+    const raw = sessionStorage.getItem('lighting-agent');
+    if(!raw) return false;
+    const arr = JSON.parse(raw);
+    if(!Array.isArray(arr) || !arr.length) return false;
+    messages = arr;
+    messages.forEach(m => bubble(m.display || m.content, m.role === 'assistant' ? 'bot' : 'user'));
+    return true;
+  }catch(e){ return false; }
+}
+
+async function callModel(){
+  const r = await fetch('api/chat', {
+    method:'POST',
+    headers:{ 'content-type':'application/json', 'x-access-key': KEY },
+    body: JSON.stringify({ messages })
+  });
+  if(r.status === 401){ throw new Error('unauthorized'); }
+  if(!r.ok){ throw new Error('http_' + r.status); }
+  const data = await r.json();
+  if(!data.reply) throw new Error('empty');
+  return data.reply;
+}
+
+async function send(text){
+  const v = String(text||'').trim();
+  if(!v || busy) return;
+  if(!KEY){ banner.classList.add('on'); banner.textContent = '链接不完整。找 Tintin 要带 k= 的完整链接。'; return; }
+  busy = true; sendBtn.disabled = true; input.value=''; input.style.height='auto';
+  banner.classList.remove('on');
+
+  messages.push({role:'user', content:v});
+  bubble(v,'user'); save();
+
+  const t = typing();
+  try{
+    const reply = await callModel();
+    t.remove();
+    messages.push({role:'assistant', content:reply});
+    bubble(reply,'bot'); save();
+  }catch(e){
+    t.remove();
+    bubble(e.message === 'unauthorized'
+      ? '链接不完整，找 Tintin 要完整链接。'
+      : '网络断了，再发一次。刚才那句我保留着。','bot');
+    if(e.message === 'unauthorized'){
+      banner.classList.add('on');
+      banner.textContent = '这个链接缺少访问码。找 Tintin 要带 k= 的完整链接。';
+    }
+  }finally{
+    busy = false; sendBtn.disabled = false; input.focus({preventScroll:true});
+  }
+}
+
+async function uploadScript(file){
+  if(busy || !file) return;
+  if(file.size > 10*1024*1024){ bubble('文件太大，10 MB 以内。','bot'); return; }
+  if(!KEY){ banner.classList.add('on'); banner.textContent = '链接不完整。找 Tintin 要带 k= 的完整链接。'; return; }
+  busy = true; sendBtn.disabled = true;
+  const note = bubble('正在读《'+file.name+'》…','bot');
+  try{
+    const r = await fetch('api/extract', {
+      method:'POST',
+      headers:{ 'x-filename': encodeURIComponent(file.name), 'x-access-key': KEY },
+      body: file
+    });
+    const data = await r.json().catch(()=>null);
+    if(!r.ok || !data || !data.text) throw new Error((data && data.message) || 'extract');
+    note.remove();
+    const content = '这是剧本文件《'+file.name+'》，请先读，不要急着出单。\n\n'+data.text;
+    const display = '【剧本文件】'+file.name+'（'+data.chars+' 字）';
+    messages.push({role:'user', content, display});
+    bubble(display,'user'); save();
+    const t = typing();
+    try{
+      const reply = await callModel();
+      t.remove();
+      messages.push({role:'assistant', content:reply});
+      bubble(reply,'bot'); save();
+    }catch(e){
+      t.remove();
+      bubble('剧本读到了，但模型没回。再发一句「继续」。','bot');
+    }
+  }catch(e){
+    note.remove();
+    bubble((e.message && e.message !== 'extract') ? e.message : '读不出这个文件。支持 .docx / .txt / .pdf；旧 .doc 先另存为 .docx。','bot');
+  }finally{
+    busy = false; sendBtn.disabled = false; input.focus({preventScroll:true});
+  }
+}
+
+pickFile.onclick = ()=> fileInput.click();
+fileInput.onchange = async ()=>{
+  const f = fileInput.files && fileInput.files[0];
+  fileInput.value = '';
+  if(f) await uploadScript(f);
+};
+
+sendBtn.onclick = ()=> send(input.value);
+input.addEventListener('keydown', e=>{
+  if(e.key === 'Enter' && !e.shiftKey){ e.preventDefault(); send(input.value); }
+});
+input.addEventListener('input', ()=>{
+  input.style.height='auto'; input.style.height=Math.min(120,input.scrollHeight)+'px';
+});
+document.getElementById('finish').onclick = ()=> send('差不多了，出交接单吧。');
+document.getElementById('reset').onclick = ()=>{
+  if(!confirm('清空当前对话，重新开始？')) return;
+  sessionStorage.removeItem('lighting-agent');
+  messages = []; chat.innerHTML = '';
+  bubble(GREETING,'bot');
+  messages.push({role:'assistant', content:GREETING});
+  save();
+  input.focus();
+};
+
+(async function start(){
+  if(!KEY){
+    banner.classList.add('on');
+    banner.textContent = '链接不完整。找 Tintin 要带 k= 的完整链接。';
+  }
+  if(restore()) return;
+  bubble(GREETING,'bot');
+  messages.push({role:'assistant', content:GREETING});
+  save();
+  input.focus();
+})();
+</script>
+</body>
+</html>
