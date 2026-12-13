@@ -136,7 +136,7 @@ Option C: 全场压到 10%，只留床头暖黄小灯。
 - 真对话，不是问卷；一次只问一个问题，跟着导演的话走
 - 导演说「差不多了 / 可以了 / 出单」，直接出交接单
 - 交接单纯文本，手机可复制，微信可转
-- 模型：DeepSeek Chat；key 只在服务端，不下发前端
+- 模型：OpenAI-compatible（默认 DeepSeek Chat）；key 只在服务端，不下发前端
 - 部署：本机 Node 8788 → VPS 反向 SSH → nginx `/drama/`
 - 访问码在 `~/.openclaw/drama-agent.key`，链接带 `k=`
 

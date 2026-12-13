@@ -12,13 +12,15 @@ Turn a director's intent into a technician-readable lighting handoff.
 ## Stack
 
 - Node.js 22, single-file server, no npm dependencies.
-- DeepSeek Chat API (OpenAI-compatible).
+- Any OpenAI-compatible chat API (DeepSeek by default).
 - Static mobile chat UI.
 - Optional: nginx + systemd + Tailscale Funnel for HTTPS.
 
 ## Quick start
 
-    export DEEPSEEK_API_KEY=your_key
+    export API_KEY=your_key
+    export API_BASE_URL=https://api.deepseek.com
+    export MODEL=deepseek-chat
     export ACCESS_KEY=your_access_key
     node server.mjs
 
@@ -28,7 +30,8 @@ Open:
 
 ## Environment
 
-- DEEPSEEK_API_KEY: model API key (server-side only)
+- API_KEY: model API key (server-side only)
+- API_BASE_URL: default https://api.deepseek.com
 - ACCESS_KEY: shared access code for the web UI
 - PORT: default 8788
 - MODEL: default deepseek-chat
@@ -67,7 +70,9 @@ See SECURITY.md. The server binds to 127.0.0.1; expose it through nginx or Tails
 
 ## 跑起来
 
-    export DEEPSEEK_API_KEY=你的key
+    export API_KEY=你的key
+    export API_BASE_URL=https://api.deepseek.com
+    export MODEL=deepseek-chat
     export ACCESS_KEY=你的访问码
     node server.mjs
 

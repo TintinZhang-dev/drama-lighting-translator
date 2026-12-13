@@ -14,17 +14,19 @@ const PORT = Number(process.env.PORT || 8788);
 const ACCESS_KEY = process.env.ACCESS_KEY || '';
 const AUTH_BACKUP = process.env.AUTH_BACKUP || '';
 const SYSTEM_PROMPT = fs.readFileSync(path.join(__dirname, 'SYSTEM-PROMPT.md'), 'utf8');
+const API_BASE_URL = (process.env.API_BASE_URL || process.env.OPENAI_BASE_URL || 'https://api.deepseek.com').replace(/\/+$/, '');
 const MODEL = process.env.MODEL || 'deepseek-chat';
 const USAGE_FILE = process.env.USAGE_FILE || '/var/lib/drama-agent/usage.json';
 const MAX_DAILY_REQUESTS = Number(process.env.MAX_DAILY_REQUESTS || 600);
 const MAX_DAILY_TOKENS = Number(process.env.MAX_DAILY_TOKENS || 2000000);
 
-let cachedKey = process.env.DEEPSEEK_API_KEY || '';
+let cachedKey = process.env.API_KEY || process.env.OPENAI_API_KEY || process.env.DEEPSEEK_API_KEY || '';
 function apiKey() {
   if (cachedKey) return cachedKey;
   if (!AUTH_BACKUP) throw new Error('no api key');
   const o = JSON.parse(fs.readFileSync(AUTH_BACKUP, 'utf8'));
-  cachedKey = o.profiles['deepseek:default'].key;
+  const first = Object.values(o.profiles || {})[0] || {};
+  cachedKey = first.key || '';
   if (!cachedKey) throw new Error('no api key');
   return cachedKey;
 }
@@ -213,7 +215,7 @@ const server = http.createServer(async (req, res) => {
     if (!messages.length) return json(res, 400, { error: 'empty' });
 
     try {
-      const r = await fetch('https://api.deepseek.com/chat/completions', {
+      const r = await fetch(API_BASE_URL + '/chat/completions', {
         method: 'POST',
         headers: { 'content-type': 'application/json', authorization: 'Bearer ' + apiKey() },
         body: JSON.stringify({
